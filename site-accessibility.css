@@ -18,13 +18,6 @@
   letter-spacing: .1em;
 }
 
-.focus-number {
-  font-size: clamp(.92rem, 1vw, 1rem);
-  font-weight: 750;
-  line-height: 1.4;
-  letter-spacing: .07em;
-}
-
 .work-type,
 .work-state {
   color: var(--micro-readable);
@@ -181,7 +174,6 @@ a:focus-visible {
 
   .eyebrow,
   .section-label,
-  .focus-number,
   .work-type,
   .work-state,
   .hero-meta,
