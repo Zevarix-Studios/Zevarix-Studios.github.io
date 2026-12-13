@@ -221,7 +221,6 @@ a:focus-visible {
 .eyebrow,
 .section-label,
 .hero-meta,
-.focus-number,
 .work-type,
 .work-state {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -440,12 +439,12 @@ h1 span {
   transform: translateY(-.18rem);
 }
 
-.focus-number {
+.focus-icon {
   display: block;
-  margin-bottom: 4.4rem;
+  width: clamp(3rem, 4.5vw, 4rem);
+  height: auto;
+  margin-bottom: 2.5rem;
   color: var(--stellar-cyan);
-  font-size: .82rem;
-  letter-spacing: .08em;
 }
 
 .focus-card h3 {
@@ -677,8 +676,8 @@ h1 span {
     border-bottom: 0;
   }
 
-  .focus-number {
-    margin-bottom: 2.4rem;
+  .focus-icon {
+    margin-bottom: 1.5rem;
   }
 
   .work-row {

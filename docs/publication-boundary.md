@@ -51,3 +51,12 @@ repositories or present development status as a published release.
 The source validator checks the canonical identity graph and its linked
 references. Search-engine indexing, selected site names, and spelling
 corrections remain externally determined and require separate measurement.
+
+## Visual markers
+
+Prefer a meaningful, sufficiently sized icon over a decorative number when
+labeling a feature, category, or card. Use numbers when they communicate
+actual information: quantities, measurements, ranks, ordered steps, or other
+necessary sequence. Check each new numeric eyebrow against this rule.
+Keep accompanying headings as text, use consistent icon sizing, and hide
+purely decorative icons from assistive technology.
