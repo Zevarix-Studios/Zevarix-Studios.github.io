@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -26,9 +27,22 @@ class ReferenceParser(HTMLParser):
         self.refs: list[str] = []
         self.canonicals: list[str] = []
         self.meta: dict[tuple[str, str], str] = {}
+        self.json_ld: list[str] = []
+        self._json_ld_parts: list[str] | None = None
+
+    def handle_data(self, data: str) -> None:
+        if self._json_ld_parts is not None:
+            self._json_ld_parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._json_ld_parts is not None:
+            self.json_ld.append("".join(self._json_ld_parts))
+            self._json_ld_parts = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key: value for key, value in attrs if value is not None}
+        if tag == "script" and values.get("type") == "application/ld+json":
+            self._json_ld_parts = []
         for key in ("href", "src"):
             value = values.get(key)
             if value:
@@ -56,6 +70,47 @@ def _local_path(root: Path, value: str) -> Path | None:
     return root / clean if clean else None
 
 
+def validate_identity(parser: ReferenceParser) -> list[str]:
+    """Check the canonical site and studio identities without external requests."""
+    try:
+        if len(parser.json_ld) != 1:
+            return ["expected exactly one homepage JSON-LD identity graph"]
+        data = json.loads(parser.json_ld[0])
+        if not isinstance(data, dict) or data.get("@context") != "https://schema.org":
+            return ["homepage JSON-LD must use the schema.org context"]
+        graph = data.get("@graph")
+        if not isinstance(graph, list) or len(graph) != 2 or not all(isinstance(node, dict) for node in graph):
+            return ["homepage identity graph must contain exactly two objects"]
+        nodes = {node.get("@type"): node for node in graph}
+        if set(nodes) != {"WebSite", "Organization"}:
+            return ["homepage identity graph must define WebSite and Organization"]
+        website, studio = nodes["WebSite"], nodes["Organization"]
+        for identity in (website, studio):
+            if (identity.get("name"), identity.get("alternateName"), identity.get("url")) != (
+                "Zevarix Studios", "Zevarix", CANONICAL_ORIGIN
+            ):
+                return ["JSON-LD identity must use the canonical Zevarix name, alias, and URL"]
+        if website.get("@id") != CANONICAL_ORIGIN + "#website" or studio.get("@id") != CANONICAL_ORIGIN + "#organization":
+            return ["JSON-LD identities must use stable canonical IDs"]
+        if website.get("publisher") != {"@id": studio["@id"]}:
+            return ["WebSite publisher must reference the studio organization"]
+        if parser.meta.get(("property", "og:site_name")) != website["name"]:
+            return ["og:site_name must agree with the structured site name"]
+        if studio.get("sameAs") != ["https://github.com/Zevarix-Studios"] or studio["sameAs"][0] not in parser.refs:
+            return ["studio sameAs must identify the linked public organization profile"]
+        founder = studio.get("founder")
+        if (not isinstance(founder, dict) or founder.get("@type") != "Person"
+                or founder.get("name") != "Peder Klockmann"
+                or founder.get("url") != "https://www.pederklockmann.com/"
+                or founder["url"] not in parser.refs):
+            return ["studio founder must identify the linked public personal portfolio"]
+        if studio.get("logo") != "https://avatars.githubusercontent.com/u/321502725?s=512&v=4" or studio["logo"] not in parser.refs:
+            return ["studio logo must match an existing public brand image"]
+    except (TypeError, ValueError):
+        return ["homepage identity graph contains invalid JSON-LD"]
+    return []
+
+
 def validate_site(root: Path) -> list[str]:
     errors: list[str] = []
     for relative in sorted(REQUIRED_FILES):
@@ -68,6 +123,7 @@ def validate_site(root: Path) -> list[str]:
 
     parser = ReferenceParser()
     parser.feed(index.read_text(encoding="utf-8"))
+    errors.extend(validate_identity(parser))
 
     if parser.canonicals != [CANONICAL_ORIGIN]:
         errors.append("index.html must contain exactly one canonical zevarix.com URL")

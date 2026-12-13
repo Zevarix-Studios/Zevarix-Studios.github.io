@@ -37,6 +37,39 @@ class SiteValidationTests(unittest.TestCase):
     def test_current_repository_is_valid(self) -> None:
         self.assertEqual(validate_site(ROOT), [])
 
+    def test_invalid_identity_json_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp)
+            copy_fixture(fixture)
+            index = fixture / "index.html"
+            index.write_text(
+                index.read_text(encoding="utf-8").replace('"@graph": [', '"@graph": [INVALID', 1),
+                encoding="utf-8",
+            )
+            self.assertTrue(any("JSON-LD" in error for error in validate_site(fixture)))
+
+    def test_wrong_brand_alias_is_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp)
+            copy_fixture(fixture)
+            index = fixture / "index.html"
+            index.write_text(
+                index.read_text(encoding="utf-8").replace('"alternateName": "Zevarix"', '"alternateName": "Other"', 1),
+                encoding="utf-8",
+            )
+            self.assertTrue(any("JSON-LD identity" in error for error in validate_site(fixture)))
+
+    def test_founder_link_must_be_visible(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(tmp)
+            copy_fixture(fixture)
+            index = fixture / "index.html"
+            index.write_text(
+                index.read_text(encoding="utf-8").replace('href="https://www.pederklockmann.com/"', 'href="https://example.com/"', 1),
+                encoding="utf-8",
+            )
+            self.assertTrue(any("studio founder" in error for error in validate_site(fixture)))
+
     def test_wrong_cname_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             fixture = Path(tmp)
