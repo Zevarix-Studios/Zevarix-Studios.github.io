@@ -73,6 +73,13 @@
   }
 }
 
+@media (max-width: 24rem) {
+  .primary-nav .nav-cta--github {
+    padding-inline: .75rem;
+    gap: .5rem;
+  }
+}
+
 @media (prefers-contrast: more) {
   .github-control {
     background: #0B1020;
