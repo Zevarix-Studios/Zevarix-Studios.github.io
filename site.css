@@ -24,6 +24,11 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Keep the ambient hero artwork inside the page scroll boundary. */
+main {
+  overflow-x: clip;
+}
+
 body {
   min-height: 100vh;
   margin: 0;
